@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0810" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Labyrinth" />
+    <meta name="description" content="A moody pass-and-play Labyrinth board game for iPad." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>Labyrinth</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl"></canvas>
+
+      <div id="hud" class="hidden" aria-live="polite">
+        <header class="topbar">
+          <div class="turn-banner" id="turn-banner">
+            <span class="faction-pip" id="faction-pip"></span>
+            <div>
+              <div class="turn-name" id="turn-name">—</div>
+              <div class="turn-phase" id="turn-phase">Slide a Tile</div>
+            </div>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="icon-btn" id="btn-view" data-testid="view-toggle" title="Toggle view">
+              3D
+            </button>
+            <button type="button" class="icon-btn" id="btn-mute" title="Mute">♪</button>
+            <button type="button" class="icon-btn" id="btn-undo" title="Undo">Undo</button>
+            <button type="button" class="icon-btn" id="btn-rules-hud" title="Rules">Rules</button>
+            <button type="button" class="icon-btn" id="btn-new" title="New game">New</button>
+          </div>
+        </header>
+
+        <aside class="target-card is-sealed" id="target-card" data-testid="target-card">
+          <div class="card-face" id="target-face">
+            <div class="card-label">Seek</div>
+            <canvas id="target-icon" width="128" height="128"></canvas>
+            <div class="card-name" id="target-name"></div>
+            <div class="card-meta" id="target-meta"></div>
+          </div>
+          <button type="button" class="peek-shield" id="peek-shield" data-testid="peek-shield" aria-label="Hold / Tap to Peek">
+            <span class="peek-emblem" aria-hidden="true"></span>
+            <span class="peek-label">Hold / Tap to Peek</span>
+          </button>
+        </aside>
+
+        <button type="button" class="stay-btn hidden" id="btn-stay" data-testid="stay">Stay Here</button>
+        <section class="spare-dock">
+          <button type="button" class="icon-btn rotate" id="btn-rot-left" data-testid="rotate-left" title="Rotate left">
+            ↺
+          </button>
+          <button type="button" class="spare-preview" id="spare-preview" title="Tap to rotate">
+            <canvas id="spare-canvas" width="180" height="180"></canvas>
+            <span>Spare Tile</span>
+          </button>
+          <button type="button" class="icon-btn rotate" id="btn-rot-right" data-testid="rotate-right" title="Rotate right">
+            ↻
+          </button>
+        </section>
+      </div>
+
+      <div id="pass-overlay" class="overlay hidden">
+        <div class="panel">
+          <p class="kicker">Pass the iPad</p>
+          <h2 id="pass-name">Next adventurer</h2>
+          <button type="button" class="primary" id="btn-ready">I am ready</button>
+        </div>
+      </div>
+
+      <div id="victory" class="overlay hidden">
+        <div class="panel">
+          <p class="kicker">The labyrinth yields</p>
+          <h2 id="victory-name">Victory</h2>
+          <p id="victory-text"></p>
+          <button type="button" class="primary" id="btn-victory-new">New Game</button>
+        </div>
+      </div>
+
+      <div id="rules-modal" class="overlay hidden">
+        <div class="panel rules">
+          <h2>How to Play</h2>
+          <div class="rules-body">
+            <p>
+              Shift the stone corridors, hunt your relics, and be first to return to your starting corner.
+            </p>
+            <ol>
+              <li><strong>Rotate</strong> the spare tile (↺ ↻ or tap the preview).</li>
+              <li><strong>Slide</strong> it in by tapping a glowing arrow on an open row or column. The tile that pops out becomes the new spare. You cannot immediately reverse the previous push.</li>
+              <li><strong>Move</strong> your pawn along connected corridors (golden runes mark reach). You may stay put.</li>
+              <li>If you end on your current relic, you collect it. After the last relic, return home to win.</li>
+              <li>
+                <strong>Secret Targets</strong> keeps your seek card covered. Hold the shield, or tap it, to peek.
+                It hides again when you let go, after a short tap, when the turn passes, or if the app goes to the background.
+              </li>
+            </ol>
+            <p>Pawns riding a sliding row wrap around to the opposite end. Pass the iPad between human players; bots move on their own.</p>
+          </div>
+          <button type="button" class="primary" id="btn-rules-close">Close</button>
+        </div>
+      </div>
+
+      <div id="found-toast" class="found-toast hidden" role="status"></div>
+
+      <div id="menu" class="overlay" data-testid="menu">
+        <div class="menu-card">
+          <p class="kicker">Ravensburger-style · Pass &amp; Play</p>
+          <h1>Labyrinth</h1>
+          <p class="tagline">A dark-fantasy dungeon of shifting stone. Hunt twenty-four relics and find the way home.</p>
+
+          <div class="row">
+            <span class="lbl">Adventurers</span>
+            <div class="seg" id="player-count">
+              <button type="button" data-n="2" class="on">2</button>
+              <button type="button" data-n="3">3</button>
+              <button type="button" data-n="4">4</button>
+            </div>
+          </div>
+
+          <div id="slots" class="slots"></div>
+
+          <div class="row">
+            <span class="lbl">Hunt length</span>
+            <div class="seg" id="deck-mode">
+              <button type="button" data-mode="quick">Quick · 4</button>
+              <button type="button" data-mode="standard" class="on">Standard · 6</button>
+              <button type="button" data-mode="classic">Classic</button>
+            </div>
+          </div>
+
+          <div class="row targets-row">
+            <span class="lbl">Targets</span>
+            <div class="seg" id="targets-mode" data-testid="targets-mode" role="group" aria-label="Targets mode">
+              <button type="button" data-targets="secret" class="on" data-testid="targets-secret" aria-pressed="true">
+                Secret Targets (Pass-and-Play)
+              </button>
+              <button type="button" data-targets="open" data-testid="targets-open" aria-pressed="false">
+                Open Targets (Casual)
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button type="button" class="primary" id="btn-start" data-testid="start-game">Enter the Labyrinth</button>
+            <button type="button" class="ghost" id="btn-rules-menu">How to Play</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
